@@ -1,6 +1,8 @@
 # ssmjs
 json japanese string request response check.
 
+requires JDK 17 or later, and Tomcat 11 (Servlet 6.1).
+
 how to use.
 
 ```
@@ -11,3 +13,10 @@ mvn package
 
 deploy /target/ssmjs.war tomcat server
 access to http://localhost:8080/ssmjs/
+
+both APIs return the request JSON as is. the only difference is `produces`.
+
+| API | `produces` | response to `Accept: */*` |
+|---|---|---|
+| `POST /test/ng` | none | garbled (`???`, ISO-8859-1) |
+| `POST /test/ok` | `application/json;charset=UTF-8` | japanese string as sent |
