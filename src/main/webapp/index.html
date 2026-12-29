@@ -1,32 +1,42 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>jQuery ajax POST sample</title>
+<title>日本語 JSON の文字化けの確認</title>
 <meta charset="UTF-8">
+<style>
+	pre {
+		padding: 8px;
+		background: #f4f4f4;
+		overflow-x: auto;
+		tab-size: 4;
+	}
+</style>
 <script
-	src="https://ajax.googleapis.com/ajax/libs/jquery/2.2.2/jquery.min.js"></script>
+	src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"
+	integrity="sha384-1H217gwSVyLSIfaLxHbE7dRb3v4mYCKbpQvzx0cegeju1MVsGrX5xXxAvs/HgeFs"
+	crossorigin="anonymous"></script>
 <script>
 	$(function() {
-		$("#ajax_btn").click(function ajaxpost() {
+		$("button[data-api]").on("click", function() {
+			var $row = $(this).closest("tr");
 			var formData = {
 				name : "日本語文字列入お名前",
 				age : "31"
-			}; //Array 
+			};
 
+			// dataType に "json" を指定すると Accept に application/json が入り、
+			// test/ng も文字化けしなくなるため、指定しない。
 			$.ajax({
-				url : "test/1/",
+				url : $(this).data("api"),
 				type : "POST",
 				data : JSON.stringify(formData),
-				contentType : 'application/json;charset=UTF-8', // リクエストの Content-Type
-				dataType : "json", // レスポンスをJSONとしてパースする
-				success : function(data, textStatus, jqXHR) {
-					//data - response from server
-					console.log(data);
-					$("#ajax_result_msg").text(data.name);
-				},
-				error : function(jqXHR, textStatus, errorThrown) {
-					$("#ajax_result_msg").text("サーバからの取得処理に失敗しました。");
-				}
+				contentType : "application/json;charset=UTF-8"
+			}).done(function(data, textStatus, jqXHR) {
+				$row.find(".name").text(JSON.parse(jqXHR.responseText).name);
+				$row.find(".content-type").text(jqXHR.getResponseHeader("Content-Type"));
+			}).fail(function() {
+				$row.find(".name").text("サーバからの取得処理に失敗しました。");
+				$row.find(".content-type").text("");
 			});
 		});
 	});
@@ -34,9 +44,71 @@
 </head>
 
 <body>
-	<br />
-	<p>サーバからの日本語を含む文字列結果</p>
-	<p id="ajax_result_msg">サーバからの取得処理が実行されていません。ボタンを押してください。</p>
-	<input id="ajax_btn" type="button" value="押す" />
+	<h1>日本語 JSON の文字化けの確認</h1>
+
+	<h2>目的</h2>
+	<p>Spring MVC で JSON を文字列（String）のまま返すと、日本語が文字化けすることがあります。文字化けする API としない API を比べ、原因と対応方法を確かめます。</p>
+
+	<h2>一般的な対応方法</h2>
+	<h3>1. JSON を返す API に produces を指定する</h3>
+	<p>指定がないと、呼び出し方によっては String の既定の文字コード ISO-8859-1 で返り、日本語が <code>?</code> になります。</p>
+	<p><strong>TestController.java</strong></p>
+<pre><code>@PostMapping(value = "/test/ok", produces = "application/json;charset=UTF-8")
+@ResponseBody
+public String ok(@RequestBody String inputdata) {
+	return inputdata;
+}</code></pre>
+
+	<h3>2. String の既定の文字コードを全体で UTF-8 にする</h3>
+	<p><code>produces</code> の指定漏れに備える設定です（Spring 7.1 の書き方です）。すでに設定クラスがある場合は、<code>configureMessageConverters</code> メソッドと必要な import だけを追加します。</p>
+	<p><strong>WebConfig.java</strong></p>
+<pre><code>package sandbox.spring.mvc.json.string;
+
+import java.nio.charset.StandardCharsets;
+
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.converter.HttpMessageConverters;
+import org.springframework.http.converter.StringHttpMessageConverter;
+import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+@Configuration
+@EnableWebMvc
+@ComponentScan("sandbox")
+public class WebConfig implements WebMvcConfigurer {
+
+	@Override
+	public void configureMessageConverters(HttpMessageConverters.ServerBuilder builder) {
+		builder.withStringConverter(new StringHttpMessageConverter(StandardCharsets.UTF_8));
+	}
+}</code></pre>
+
+	<h2>検証</h2>
+	<p>両方のボタンを押して、結果を比べてください。どちらの API も「日本語文字列入お名前」を JSON で受け取り、そのまま返します。違いは <code>produces</code> の有無だけです。文字化けを再現するため、全体の設定は入れていません。</p>
+	<table border="1">
+		<thead>
+			<tr>
+				<th>API</th>
+				<th>produces</th>
+				<th>返ってきた name</th>
+				<th>応答の Content-Type</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td><button type="button" data-api="test/ng">test/ng</button></td>
+				<td>なし</td>
+				<td class="name"></td>
+				<td class="content-type"></td>
+			</tr>
+			<tr>
+				<td><button type="button" data-api="test/ok">test/ok</button></td>
+				<td>application/json;charset=UTF-8</td>
+				<td class="name"></td>
+				<td class="content-type"></td>
+			</tr>
+		</tbody>
+	</table>
 </body>
 </html>
