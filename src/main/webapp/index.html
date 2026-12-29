@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>jQuery ajax POST sample</title>
+<title>日本語 JSON の文字化けの確認</title>
 <meta charset="UTF-8">
 <script
 	src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"
@@ -36,7 +36,19 @@
 </head>
 
 <body>
-	<p>「日本語文字列入お名前」を JSON で送り、サーバから返ってきた文字列を表示します。ボタンを押してください。</p>
+	<h1>日本語 JSON の文字化けの確認</h1>
+
+	<h2>目的</h2>
+	<p>Spring MVC で JSON を文字列（String）のまま返すと、日本語が文字化けすることがあります。文字化けする API としない API を比べ、原因と対応方法を確かめます。</p>
+
+	<h2>一般的な対応方法</h2>
+	<ul>
+		<li>JSON を返す API に <code>produces = "application/json;charset=UTF-8"</code> を指定します。指定がないと、呼び出し方によっては String の既定の文字コード ISO-8859-1 で返り、日本語が <code>?</code> になります。</li>
+		<li>指定漏れに備えて、String の既定の文字コードをアプリケーション全体で UTF-8 にします。この場合も <code>Content-Type</code> は <code>text/plain</code> のままなので、<code>produces</code> の指定は必要です。設定の書き方は <code>WebConfig.java</code> のコメントにあります。</li>
+	</ul>
+
+	<h2>検証</h2>
+	<p>両方のボタンを押して、結果を比べてください。どちらの API も「日本語文字列入お名前」を JSON で受け取り、そのまま返します。違いは <code>produces</code> の有無だけです。文字化けを再現するため、全体の設定は入れていません。</p>
 	<table border="1">
 		<thead>
 			<tr>
