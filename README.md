@@ -14,7 +14,7 @@ mvn package
 deploy /target/ssmjs.war tomcat server
 access to http://localhost:8080/ssmjs/
 
-both APIs return the request JSON as is. the only difference is `produces`.
+press both buttons on the page to compare the two APIs below. both return the request JSON as is, and the only difference is `produces`.
 
 | API | `produces` | response to `Accept: */*` |
 |---|---|---|
