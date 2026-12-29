@@ -22,8 +22,6 @@ import org.springframework.web.servlet.view.UrlBasedViewResolver;
  * </pre>
  *
  * ここでは /test/ng の文字化けを再現するため、設定していない。
- * 設定しても、String の中身が JSON だとは Spring に伝わらず、text/plain で返ることがある。
- * JSON を返す API には、この設定とは別に produces を指定する。
  */
 @Configuration
 @EnableWebMvc
